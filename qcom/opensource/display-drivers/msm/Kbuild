@@ -371,6 +371,7 @@ msm_drm-$(CONFIG_DRM_MSM) += mi_disp/mi_disp_core.o \
 			     mi_disp/mi_disp_sysfs.o \
 			     mi_disp/mi_disp_file.o \
 			     mi_disp/mi_disp_print.o \
+			     mi_disp/mi_backlight_ktz8866.o \
 			     mi_disp/mi_disp_procfs.o \
 			     mi_disp/mi_disp_debugfs.o \
 			     mi_disp/mi_disp_log.o \
