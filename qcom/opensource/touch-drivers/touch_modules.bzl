@@ -1,4 +1,5 @@
 # Importing to touch module entry api from touch_modules_build.bzl to define module entried for touch drivers
+load(":repo_paths.bzl", "modules_label")
 load(":touch_modules_build.bzl", "touch_module_entry")
 
 # Importing the touch driver headers defined in BUILD.bazel
@@ -358,5 +359,29 @@ module_entry(
     ],
     deps = [
             "xiaomi_touch",
+    ],
+)
+
+#define ddk_module() for nt36536e_touch_shuntian
+module_entry(
+    name = "nt36536e_touch_shuntian",
+    config_option = "CONFIG_TOUCHSCREEN_NT36536E_SHUNTIAN",
+    srcs = [
+            "nt36536e/nt36xxx_ext_proc.c",
+            "nt36536e/nt36xxx_fw_update.c",
+            "nt36536e/nt36xxx_mp_ctrlram.c",
+            "nt36536e/nt36xxx.c",
+    ],
+    deps = [
+            "xiaomi_touch",
+            modules_label("qcom/opensource/display-drivers:%b_msm_drm"),
+    ],
+    local_defines = [
+            "CONFIG_TOUCHSCREEN_NT36xxx_HOSTDL_SPI",
+            "CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE",
+            "CONFIG_TOUCHSCREEN_NVT_DEBUG_FS",
+            "CONFIG_TOUCHSCREEN_SUPPORT_NEW_GAME_MODE",
+            "CONFIG_TOUCHSCREEN_STYLUS_CONNECT_STRATEGY",
+            "TOUCH_THERMAL_TEMPERATURE",
     ],
 )
