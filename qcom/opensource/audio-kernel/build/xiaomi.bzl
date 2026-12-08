@@ -43,6 +43,13 @@ _XIAOMI_TARGETS = {
             "CONFIG_TARGET_PRODUCT_PUDDING",
         ],
     },
+    "shuntian": {
+        "modules": ["aw882xx_dlkm"],
+        "config_options": [
+            "CONFIG_SND_SOC_AW882XX",
+            "CONFIG_TARGET_PRODUCT_SHUNTIAN",
+        ],
+    },
     "songyuan": {
         "modules": ["tfa98xx_dlkm"],
         "config_options": ["CONFIG_TARGET_PRODUCT_SONGYUAN"],
