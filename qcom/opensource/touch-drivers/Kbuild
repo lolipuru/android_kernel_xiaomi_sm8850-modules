@@ -469,4 +469,14 @@ ifeq ($(CONFIG_TOUCHSCREEN_FOCALTECH_3685G), y)
 	obj-$(CONFIG_MSM_TOUCH) += focaltech_touch_3685g.o
 endif
 
+ifeq ($(CONFIG_TOUCHSCREEN_NT36536E_SHUNTIAN), y)
+	nt36536e_touch_shuntian-y := \
+		nt36536e/nt36xxx_ext_proc.o \
+		nt36536e/nt36xxx_fw_update.o \
+		nt36536e/nt36xxx_mp_ctrlram.o \
+		nt36536e/nt36xxx.o
+
+	obj-$(CONFIG_MSM_TOUCH) += nt36536e_touch_shuntian.o
+endif
+
 CDEFINES += -DBUILD_TIMESTAMP=\"$(shell date -u +'%Y-%m-%dT%H:%M:%SZ')\"
