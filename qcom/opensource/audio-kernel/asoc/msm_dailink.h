@@ -436,6 +436,26 @@ SND_SOC_DAILINK_DEFS(pri_tdm_tx_0,
 	DAILINK_COMP_ARRAY(COMP_CODEC("sipa.13-006e", "sia91xx-aif-d-6e"),
 			COMP_CODEC("sipa.13-006c", "sia91xx-aif-d-6c")),
 	DAILINK_COMP_ARRAY(COMP_PLATFORM("snd-soc-dummy")));
+#elif defined(CONFIG_TARGET_PRODUCT_SHUNTIAN)
+SND_SOC_DAILINK_DEFS(pri_tdm_rx_0,
+	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
+	DAILINK_COMP_ARRAY(COMP_CODEC("aw882xx_smartpa.11-0034", "aw882xx-aif-11-34"),
+			COMP_CODEC("aw882xx_smartpa.11-0035", "aw882xx-aif-11-35"),
+			COMP_CODEC("aw882xx_smartpa.11-0036", "aw882xx-aif-11-36"),
+			COMP_CODEC("aw882xx_smartpa.16-0034", "aw882xx-aif-16-34"),
+			COMP_CODEC("aw882xx_smartpa.16-0035", "aw882xx-aif-16-35"),
+			COMP_CODEC("aw882xx_smartpa.16-0036", "aw882xx-aif-16-36")),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("snd-soc-dummy")));
+
+SND_SOC_DAILINK_DEFS(pri_tdm_tx_0,
+	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
+	DAILINK_COMP_ARRAY(COMP_CODEC("aw882xx_smartpa.11-0034", "aw882xx-aif-11-34"),
+			COMP_CODEC("aw882xx_smartpa.11-0035", "aw882xx-aif-11-35"),
+			COMP_CODEC("aw882xx_smartpa.11-0036", "aw882xx-aif-11-36"),
+			COMP_CODEC("aw882xx_smartpa.16-0034", "aw882xx-aif-16-34"),
+			COMP_CODEC("aw882xx_smartpa.16-0035", "aw882xx-aif-16-35"),
+			COMP_CODEC("aw882xx_smartpa.16-0036", "aw882xx-aif-16-36")),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("snd-soc-dummy")));
 #elif defined(CONFIG_TARGET_PRODUCT_PUDDING) || defined(CONFIG_TARGET_PRODUCT_PANDORA)
 SND_SOC_DAILINK_DEFS(pri_tdm_rx_0,
 	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
