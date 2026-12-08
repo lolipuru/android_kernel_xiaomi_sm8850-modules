@@ -123,6 +123,12 @@ struct mi_dsi_panel_cfg {
 	bool esd_err_enabled;
 	bool panel_build_id_read_needed;
 
+	/* indicate second esd check gpio and config irq */
+	int esd_err_irq_gpio_second;
+	int esd_err_irq_second;
+	int esd_err_irq_flags_second;
+	bool esd_err_enabled_second;
+
 	/* brightness control */
 	u32 last_bl_level;
 	u32 last_no_zero_bl_level;
@@ -232,6 +238,9 @@ struct mi_dsi_panel_cfg {
 	/* elvss & peak */
 	u32 elvss_threshold;
 	enum elvss_peak_state elvss_peak_state;
+
+	/* delay timing video switch cmd to first kickoff */
+	bool pending_timing_video_switch;
 };
 
 struct panel_batch_info
@@ -396,5 +405,7 @@ int mi_dsi_panel_set_dbi_by_temperature_locked_BYRON(struct dsi_panel *panel, in
 
 int mi_dsi_panel_set_dbi_by_temperature_Q200(struct dsi_panel *panel, int temp_val);
 int mi_dsi_panel_set_dbi_by_temperature_locked_Q200(struct dsi_panel *panel, int temp_val);
+
+int mi_dsi_panel_tigger_dimming_delayed_work(struct dsi_panel *panel);
 
 #endif /* _MI_DSI_PANEL_H_ */

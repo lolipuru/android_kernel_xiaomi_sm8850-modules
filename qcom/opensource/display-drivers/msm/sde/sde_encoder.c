@@ -7549,6 +7549,50 @@ end:
 	return ret;
 }
 
+#ifdef MI_DISPLAY_MODIFY
+int sde_encoder_vid_wait_for_active(
+			struct drm_encoder *drm_enc)
+{
+	struct drm_display_mode mode;
+	struct sde_encoder_virt *sde_enc = NULL;
+	u32 ln_cnt, min_ln_cnt, active_mark_region;
+	u32 i, retry = 150;
+	struct sde_connector *sde_conn = NULL;
+	struct dsi_display *display = NULL;
+	if (!drm_enc) {
+		SDE_ERROR("invalid encoder\n");
+		return -EINVAL;
+	}
+
+	sde_enc = to_sde_encoder_virt(drm_enc);
+	for (i = 0; i < sde_enc->num_phys_encs; i++) {
+		struct sde_encoder_phys *phys = sde_enc->phys_encs[i];
+		if (sde_encoder_is_dsi_display(drm_enc)) {
+			sde_conn = to_sde_connector(phys->connector);
+			display = (struct dsi_display *)sde_conn->display;
+		}
+		if (!phys || (phys->ops.is_master && !phys->ops.is_master(phys)))
+			continue;
+
+		mode = phys->cached_mode;
+		min_ln_cnt = (mode.vtotal - mode.vsync_start) +
+			(mode.vsync_end - mode.vsync_start);
+
+		active_mark_region = mode.vdisplay + min_ln_cnt - mode.vdisplay / 4;
+
+		while (retry) {
+			ln_cnt = phys->ops.get_line_count(phys);
+			if ((ln_cnt > min_ln_cnt) && (ln_cnt < active_mark_region))
+				return 0;
+			udelay(200);
+			retry--;
+		}
+	}
+
+	return -EINVAL;
+}
+#endif
+
 void sde_encoder_kickoff(struct drm_encoder *drm_enc, bool config_changed)
 {
 	struct sde_encoder_virt *sde_enc;
@@ -7557,6 +7601,13 @@ void sde_encoder_kickoff(struct drm_encoder *drm_enc, bool config_changed)
 	enum msm_disp_op disp_op;
 	unsigned int i;
 	int ret;
+#ifdef MI_DISPLAY_MODIFY
+	struct dsi_bridge *c_bridge = NULL;
+	struct dsi_display *dsi_display = NULL;
+	struct dsi_display_mode adj_mode;
+	struct drm_bridge *bridge;
+	int rc = 0;
+#endif
 
 	if (!drm_enc) {
 		SDE_ERROR("invalid encoder\n");
@@ -7567,6 +7618,16 @@ void sde_encoder_kickoff(struct drm_encoder *drm_enc, bool config_changed)
 	sde_enc = to_sde_encoder_virt(drm_enc);
 
 	SDE_DEBUG_ENC(sde_enc, "\n");
+#ifdef MI_DISPLAY_MODIFY
+	bridge = drm_bridge_chain_get_first_bridge(drm_enc);
+	if (sde_enc->disp_info.intf_type == DRM_MODE_CONNECTOR_DSI && bridge) {
+		c_bridge = container_of(bridge, struct dsi_bridge, base);
+		if (c_bridge) {
+			dsi_display = c_bridge->display;
+			adj_mode = c_bridge->dsi_mode;
+		}
+	}
+#endif
 
 	disp_op = sde_encoder_get_disp_op(drm_enc);
 	if (sde_enc->hal_ops.kickoff[disp_op]) {
@@ -7606,6 +7667,16 @@ void sde_encoder_kickoff(struct drm_encoder *drm_enc, bool config_changed)
 	/* delay frame kickoff based on expected present time */
 	_sde_encoder_delay_kickoff_processing(sde_enc);
 
+#ifdef MI_DISPLAY_MODIFY
+	if (dsi_display && dsi_display->panel &&
+		sde_enc->disp_info.intf_type == DRM_MODE_CONNECTOR_DSI &&
+		adj_mode.dsi_mode_flags & DSI_MODE_FLAG_VRR) {
+		if (mi_get_panel_id_by_dsi_panel(dsi_display->panel) == SHUNTIAN_PANEL_PA) {
+			sde_encoder_vid_wait_for_active(drm_enc);
+		}
+	}
+#endif
+
 	/* All phys encs are ready to go, trigger the kickoff */
 	_sde_encoder_kickoff_phys(sde_enc, config_changed);
 
@@ -7619,6 +7690,21 @@ void sde_encoder_kickoff(struct drm_encoder *drm_enc, bool config_changed)
 	if (sde_enc->autorefresh_solver_disable &&
 			!_sde_encoder_is_autorefresh_enabled(sde_enc))
 		_sde_encoder_update_rsc_client(drm_enc, true);
+
+#ifdef MI_DISPLAY_MODIFY
+	if (dsi_display && dsi_display->panel &&
+		(mi_get_panel_id_by_dsi_panel(dsi_display->panel) == SHUNTIAN_PANEL_PA) &&
+		((adj_mode.dsi_mode_flags & DSI_MODE_FLAG_VRR) ||
+		 dsi_display->panel->mi_cfg.pending_timing_video_switch)) {
+		dsi_display->panel->mi_cfg.pending_timing_video_switch = false;
+		mutex_lock(&dsi_display->panel->panel_lock);
+		rc = dsi_panel_tx_cmd_set(dsi_display->panel, DSI_CMD_SET_TIMING_VIDEO_SWITCH, false);
+		if (rc) {
+			pr_err("Failed to send DSI_CMD_SET_TIMING_VIDEO_SWITCH command\n");
+		}
+		mutex_unlock(&dsi_display->panel->panel_lock);
+	}
+#endif
 
 	SDE_ATRACE_END("encoder_kickoff");
 }

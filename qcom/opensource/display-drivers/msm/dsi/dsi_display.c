@@ -35,6 +35,7 @@
 #include "mi_panel_id.h"
 #include "mi_dsi_panel.h"
 #include "mi_disp_lhbm.h"
+#include "mi_backlight_ktz8866.h"
 #endif
 #include "dsi_hfi.h"
 #include "dsi_display_hfi.h"
@@ -10377,6 +10378,9 @@ int dsi_display_ctl_post_transition(void *display)
 
 void __init dsi_display_register(void)
 {
+#ifdef MI_DISPLAY_MODIFY
+	mi_backlight_ktz8866_init();
+#endif
 	dsi_phy_drv_register();
 	dsi_ctrl_drv_register();
 

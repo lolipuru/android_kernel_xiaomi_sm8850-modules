@@ -43,6 +43,22 @@ int mi_dsi_panel_parse_esd_gpio_config(struct dsi_panel *panel)
 	if (mi_cfg->esd_err_irq_flags)
 			DISP_DEBUG("mi,esd-err-irq-gpio-flag is defined\n");
 
+	mi_cfg->esd_err_irq_gpio_second = of_get_named_gpio(
+			utils->data, "mi,esd-err-irq-gpio-second", 0);
+	if (gpio_is_valid(mi_cfg->esd_err_irq_gpio_second)) {
+		mi_cfg->esd_err_irq_second = gpio_to_irq(mi_cfg->esd_err_irq_gpio_second);
+		rc = gpio_request(mi_cfg->esd_err_irq_gpio_second, "esd_err_irq_gpio_second");
+		if (rc)
+			DISP_ERROR("Failed to request esd irq gpio second %d, rc=%d\n",
+				mi_cfg->esd_err_irq_gpio_second, rc);
+		else
+			gpio_direction_input(mi_cfg->esd_err_irq_gpio_second);
+
+		if (!utils->read_u32(utils->data, "mi,esd-err-irq-gpio-flag-second",
+				&mi_cfg->esd_err_irq_flags_second) && mi_cfg->esd_err_irq_flags_second)
+			DISP_DEBUG("mi,esd-err-irq-gpio-flag-second is defined\n");
+	}
+
 	return rc;
 }
 

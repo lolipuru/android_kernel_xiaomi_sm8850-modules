@@ -392,6 +392,33 @@ int mi_dsi_panel_esd_irq_ctrl_locked(struct dsi_panel *panel,
 		DISP_INFO("[%s] esd irq gpio invalid\n", panel->type);
 	}
 
+	if (mi_get_panel_id_by_dsi_panel(panel) == SHUNTIAN_PANEL_PA) {
+		if (gpio_is_valid(mi_cfg->esd_err_irq_gpio_second)) {
+			if (mi_cfg->esd_err_irq_second) {
+				if (enable) {
+					if (!mi_cfg->esd_err_enabled_second) {
+						desc = irq_to_desc(mi_cfg->esd_err_irq_second);
+						if (!irq_settings_is_level(desc))
+							desc->istate &= ~IRQS_PENDING;
+						enable_irq_wake(mi_cfg->esd_err_irq_second);
+						enable_irq(mi_cfg->esd_err_irq_second);
+						mi_cfg->esd_err_enabled_second = true;
+						DISP_INFO("[%s] esd irq second is enable\n", panel->type);
+					}
+				} else {
+					if (mi_cfg->esd_err_enabled_second) {
+						disable_irq_wake(mi_cfg->esd_err_irq_second);
+						disable_irq_nosync(mi_cfg->esd_err_irq_second);
+						mi_cfg->esd_err_enabled_second = false;
+						DISP_INFO("[%s] esd irq second is disable\n", panel->type);
+					}
+				}
+			}
+		} else {
+			DISP_INFO("[%s] esd irq second gpio invalid\n", panel->type);
+		}
+	}
+
 	return 0;
 }
 
@@ -2115,6 +2142,25 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 				MI_DISP_EVENT_FULLSCREEN_AOD, sizeof(ctl->feature_val), ctl->feature_val);
 		panel->mi_cfg.fullscreen_aod_status = ctl->feature_val;
 		break;
+	case DISP_FEATURE_CABC:
+		DISP_INFO("lcd panel cabc feature_val: %d\n", ctl->feature_val);
+		if (ctl->feature_val == LCD_CABC_OFF) {
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_CABC_OFF, false);
+			DISP_INFO("lcd cabc off\n");
+		}
+		if (ctl->feature_val == LCD_CABC_UI_ON) {
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_CABC_UI_ON, false);
+			DISP_INFO("lcd cabc ui on\n");
+		}
+		if (ctl->feature_val == LCD_CABC_MOVIE_ON) {
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_CABC_MOVIE_ON, false);
+			DISP_INFO("lcd cabc movie on\n");
+		}
+		if (ctl->feature_val == LCD_CABC_STILL_ON) {
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_CABC_STILL_ON, false);
+			DISP_INFO("lcd cabc still on\n");
+		}
+		break;
 	default:
 		DISP_ERROR("invalid feature argument: %d\n", ctl->feature_id);
 		break;
@@ -3115,5 +3161,28 @@ ssize_t mi_dsi_panel_lockdown_info_read( unsigned char *plockdowninfo)
 	return rc;
 }
 EXPORT_SYMBOL(mi_dsi_panel_lockdown_info_read);
+
+ssize_t mi_dsi_panel_lockdown_info_read_q81(unsigned char *plockdowninfo)
+{
+	size_t item_size;
+	void *lockdown_ptr = NULL;
+	unsigned int lockdown_table_id = 498;
+
+	if (!plockdowninfo) {
+		pr_err("invalid params\n");
+		return -EINVAL;
+	}
+
+	lockdown_ptr = qcom_smem_get(QCOM_SMEM_HOST_ANY, lockdown_table_id, &item_size);
+	if (!IS_ERR(lockdown_ptr) && item_size > 0) {
+		memcpy(plockdowninfo, lockdown_ptr, item_size);
+		DISP_INFO("lockdown data size= %lu\n", item_size);
+		return item_size;
+	} else {
+		DISP_INFO("lockdown read failed!\n");
+		return -EINVAL;
+	}
+}
+EXPORT_SYMBOL(mi_dsi_panel_lockdown_info_read_q81);
 
 MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);

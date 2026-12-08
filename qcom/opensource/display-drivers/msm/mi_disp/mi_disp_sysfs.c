@@ -16,6 +16,7 @@
 #include "mi_disp_print.h"
 #include "mi_dsi_display.h"
 #include "mi_disp_feature.h"
+#include "mi_backlight_ktz8866.h"
 
 #define to_disp_display(d) dev_get_drvdata(d)
 
@@ -424,6 +425,54 @@ static ssize_t fullscreen_aod_status_show(struct device *device,
 
 }
 
+static ssize_t ktz8866_reg_rw_store(struct device *device,
+		struct device_attribute *attr, const char *buf, size_t count)
+{
+	struct disp_display *dd_ptr = to_disp_display(device);
+	struct ktz8866_config ktz_config = {0};
+	int ret;
+
+	if (dd_ptr->intf_type != MI_INTF_DSI) {
+		DISP_ERROR("Unsupported display(%s intf)\n",
+			get_disp_intf_type_name(dd_ptr->intf_type));
+		return -EINVAL;
+	}
+
+	if (!strncmp(buf, "hw_en ", 6)) {
+		/* HW_EN control: "hw_en 1" or "hw_en 0" */
+		ktz_config.mode = KTZ_HW_EN;
+		ret = sscanf(buf + 6, "%x", &ktz_config.value);
+		if (ret != 1)
+			goto err_input;
+	} else {
+		/* Write register: "reg value", e.g. "08 7f" */
+		ktz_config.mode = KTZ_WRITE;
+		ret = sscanf(buf, "%x %x", &ktz_config.reg, &ktz_config.value);
+		if (ret != 2)
+			goto err_input;
+	}
+
+	ret = mi_ktz8866_set_mode(&ktz_config);
+	return ret ? ret : count;
+
+err_input:
+	DISP_ERROR("invalid input, usage: \"<reg> <value>\" or \"hw_en <0/1>\"\n");
+	return -EINVAL;
+}
+
+static ssize_t ktz8866_reg_rw_show(struct device *device,
+		struct device_attribute *attr, char *buf)
+{
+	struct disp_display *dd_ptr = to_disp_display(device);
+
+	if (dd_ptr->intf_type == MI_INTF_DSI) {
+		return mi_ktz8866_reg_dump(0, buf, PAGE_SIZE);
+	} else {
+		return snprintf(buf, PAGE_SIZE, "Unsupported display(%s intf)\n",
+			get_disp_intf_type_name(dd_ptr->intf_type));
+	}
+}
+
 static DEVICE_ATTR_RW(disp_param);
 static DEVICE_ATTR_RW(mipi_rw);
 static DEVICE_ATTR_RO(panel_info);
@@ -438,6 +487,7 @@ static DEVICE_ATTR_RO(cell_id);
 static DEVICE_ATTR_RW(disp_count);
 static DEVICE_ATTR_RO(flatmode_check);
 static DEVICE_ATTR_RO(fullscreen_aod_status);
+static DEVICE_ATTR_RW(ktz8866_reg_rw);
 
 static struct attribute *disp_feature_attrs[] = {
 	&dev_attr_disp_param.attr,
@@ -454,6 +504,7 @@ static struct attribute *disp_feature_attrs[] = {
 	&dev_attr_disp_count.attr,
 	&dev_attr_flatmode_check.attr,
 	&dev_attr_fullscreen_aod_status.attr,
+	&dev_attr_ktz8866_reg_rw.attr,
 	NULL
 };
 

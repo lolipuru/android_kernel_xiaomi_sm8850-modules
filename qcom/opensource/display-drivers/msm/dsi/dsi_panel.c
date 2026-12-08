@@ -31,6 +31,7 @@
 #include "dsi_display.h"
 #include "mi_panel_id.h"
 #include "mi_disp_lhbm.h"
+#include "mi_backlight_ktz8866.h"
 #endif
 
 
@@ -492,6 +493,9 @@ int dsi_panel_power_on(struct dsi_panel *panel, bool is_cont_splash)
 	int rc = 0;
 
 #ifdef MI_DISPLAY_MODIFY
+	enum mi_project_panel_id mi_panel_id = PANEL_ID_INVALID;
+	mi_panel_id = mi_get_panel_id_by_dsi_panel(panel);
+
 	if (gpio_is_valid(panel->reset_config.pmic_reset_gpio)) {
 		gpio_set_value(panel->reset_config.pmic_reset_gpio, 1);
 		DSI_INFO("set gpio 171 high\n");
@@ -505,6 +509,8 @@ int dsi_panel_power_on(struct dsi_panel *panel, bool is_cont_splash)
 			if (panel->mi_cfg.panel_dead_flag) {
 				panel->mi_cfg.panel_dead_flag = false;
 			}
+		} else if (panel->mi_cfg.tddi_gesture_flag && mi_panel_id == SHUNTIAN_PANEL_PA) {
+			DSI_INFO("mi tddi gesture flag skip power on\n");
 		}
 	} else {
 #endif
@@ -558,6 +564,10 @@ exit:
 int dsi_panel_power_off(struct dsi_panel *panel)
 {
 	int rc = 0;
+#ifdef MI_DISPLAY_MODIFY
+	enum mi_project_panel_id mi_panel_id = PANEL_ID_INVALID;
+	mi_panel_id = mi_get_panel_id_by_dsi_panel(panel);
+#endif
 
 	if (panel->skip_panel_off) {
 		DSI_DEBUG("skip panel power off\n");
@@ -582,6 +592,9 @@ int dsi_panel_power_off(struct dsi_panel *panel)
 						!panel->reset_gpio_always_on)
 			gpio_set_value(panel->reset_config.reset_gpio, 0);
 #ifdef MI_DISPLAY_MODIFY
+	}
+	if (atomic_read(&panel->esd_recovery_pending) && mi_panel_id == SHUNTIAN_PANEL_PA) {
+		msleep(100);
 	}
 #endif
 
@@ -609,7 +622,10 @@ int dsi_panel_power_off(struct dsi_panel *panel)
 				DSI_ERR("[%s] failed to enable vregs, rc=%d\n", panel->name, rc);
 			}
 		} else if (panel->mi_cfg.tddi_gesture_flag) {
-			DSI_INFO("tddi tddi_gesture_flag power off need power_info dvdd!!");
+			if (mi_panel_id == SHUNTIAN_PANEL_PA)
+				DSI_INFO("mi tddi gesture flag power off keep power on\n");
+			else
+				DSI_INFO("tddi tddi_gesture_flag power off need power_info dvdd!!");
 		}
 	} else {
 #endif
@@ -1115,6 +1131,27 @@ int dsi_panel_set_backlight(struct dsi_panel *panel, u32 bl_lvl)
 #endif
 		break;
 	case DSI_BACKLIGHT_EXTERNAL:
+#ifdef MI_DISPLAY_MODIFY
+		if (mi_get_panel_id(panel->mi_cfg.mi_panel_id) == SHUNTIAN_PANEL_PA) {
+			static bool panel_insert_black_enable = true;
+
+			if (0 == bl_lvl && panel_insert_black_enable == false) {
+				dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_INSERT_BLACK, false);
+				panel_insert_black_enable = true;
+				DSI_INFO("set insert black before zero backlight\n");
+				usleep_range((6 * 1000), (6 * 1000) + 10);
+			}
+
+			rc = ktz8866_backlight_update_status(bl_lvl);
+
+			if (bl_lvl && panel_insert_black_enable == true) {
+				dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_DISABLE_INSERT_BLACK, false);
+				mi_dsi_panel_tigger_dimming_delayed_work(panel);
+				panel_insert_black_enable = false;
+				DSI_INFO("disable insert black , esd on and cabc dimming after none zero backlight\n");
+			}
+		}
+#endif
 		break;
 	case DSI_BACKLIGHT_PWM:
 		rc = dsi_panel_update_pwm_backlight(panel, bl_lvl);
@@ -2894,6 +2931,14 @@ const char *cmd_set_prop_map[DSI_CMD_SET_MAX] = {
 	"mi,mdss-dsi-elvss-low-command",
 	"mi,mdss-dsi-enter-peak-command",
 	"mi,mdss-dsi-exit-peak-command",
+	"qcom,mdss-dsi-timing-switch-video-command",
+	"mi,mdss-dsi-disable-insert-black-command",
+	"mi,mdss-dsi-insert-black-screen-command",
+	"mi,mdss-dsi-esd-on-command",
+	"mi,mdss-dsi-cabcuion-command",
+	"mi,mdss-dsi-cabcstillon-command",
+	"mi,mdss-dsi-cabcmovieon-command",
+	"mi,mdss-dsi-cabcoff-command",
 	"qcom,mdss-dsi-timing-switch-transition-fps-command",
 	"qcom,mdss-dsi-timing-switch-transition-144-fps-command",
 #endif
@@ -3020,6 +3065,14 @@ const char *cmd_set_state_map[DSI_CMD_SET_MAX] = {
 	"mi,mdss-dsi-elvss-low-command-state",
 	"mi,mdss-dsi-enter-peak-command-state",
 	"mi,mdss-dsi-exit-peak-command-state",
+	"qcom,mdss-dsi-timing-switch-video-command-state",
+	"mi,mdss-dsi-disable-insert-black-command-state",
+	"mi,mdss-dsi-insert-black-screen-command-state",
+	"mi,mdss-dsi-esd-on-command-state",
+	"mi,mdss-dsi-cabcuion-command-state",
+	"mi,mdss-dsi-cabcstillon-command-state",
+	"mi,mdss-dsi-cabcmovieon-command-state",
+	"mi,mdss-dsi-cabcoff-command-state",
 	"qcom,mdss-dsi-timing-switch-transition-fps-command-state",
 	"qcom,mdss-dsi-timing-switch-transition-144-fps-command-state",
 };
@@ -7188,6 +7241,11 @@ int dsi_panel_post_enable(struct dsi_panel *panel)
 		goto error;
 	}
 error:
+#ifdef MI_DISPLAY_MODIFY
+	if (mi_get_panel_id(panel->mi_cfg.mi_panel_id) == SHUNTIAN_PANEL_PA) {
+		panel->mi_cfg.pending_timing_video_switch = true;
+	}
+#endif
 	mutex_unlock(&panel->panel_lock);
 	return rc;
 }

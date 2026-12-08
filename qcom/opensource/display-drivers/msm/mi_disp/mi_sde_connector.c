@@ -142,6 +142,23 @@ int mi_sde_connector_register_esd_irq(struct sde_connector *c_conn)
 			}
 #endif
 		}
+
+		if (mi_get_panel_id_by_dsi_panel(display->panel) == SHUNTIAN_PANEL_PA) {
+			if (display->panel->mi_cfg.esd_err_irq_gpio_second > 0) {
+				rc = request_threaded_irq(display->panel->mi_cfg.esd_err_irq_second,
+					NULL, mi_esd_err_irq_handle,
+					display->panel->mi_cfg.esd_err_irq_flags_second,
+					"esd_err_irq_second", c_conn);
+				if (rc) {
+					DISP_ERROR("%s display register esd irq second failed\n",
+						display->display_type);
+				} else {
+					DISP_INFO("%s display register esd irq second success\n",
+						display->display_type);
+					disable_irq(display->panel->mi_cfg.esd_err_irq_second);
+				}
+			}
+		}
 	}
 
 	return rc;

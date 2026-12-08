@@ -29,6 +29,7 @@
 #define ATHENS_42_0D_0A_PANEL_ID     0x0051313100420D0A
 #define P1_42_0D_0B_PANEL_ID   0x0000503100420D0B
 #define BYRON_42_0D_0A_PANEL_ID  0x0050335300420D0A
+#define SHUNTIAN_35_02_0A_PANEL_ID   0x5348554E0035020A
 
 /* PA: Primary display, First selection screen
  * PB: Primary display, Second selection screen
@@ -48,6 +49,7 @@ enum mi_project_panel_id {
 	P11U_PANEL_PA,
 	P1_PANEL_PB,
 	BYRON_PANEL_PA,
+	SHUNTIAN_PANEL_PA,
 	PANEL_ID_MAX
 };
 
@@ -62,6 +64,7 @@ enum mi_project_panel_id {
 #define BYRON_PANEL_PA_PANEL_INFO  "mdss_dsi_byron_42_0d_0a_dsc_cmd"
 #define SONGYUAN_PANEL_PA_PANEL_INFO   "mdss_dsi_songyuan_42_0d_0a_dsc_cmd"
 #define ATHENS_PANEL_PA_PANEL_INFO     "mdss_dsi_athens_42_0d_0a_dsc_cmd"
+#define SHUNTIAN_PANEL_PA_PANEL_INFO   "mdss_dsi_shuntian_35_02_0a_dsc_vid"
 
 enum mi_panel_build_id {
 	PANEL_P01 = 0x01,
@@ -174,6 +177,7 @@ static inline enum mi_panel_build_id mi_get_panel_build_id(u64 mi_panel_id, u64 
 	case SONGYUAN_42_0D_0A_PANEL_ID:
 		return build_id;
 	case ATHENS_42_0D_0A_PANEL_ID:
+	case SHUNTIAN_35_02_0A_PANEL_ID:
 		return build_id;
 	case P11U_42_0D_0A_PANEL_ID:
 		return build_id;
@@ -224,6 +228,8 @@ static inline enum mi_project_panel_id mi_get_panel_id(u64 mi_panel_id)
 		return P1_PANEL_PB;
 	case BYRON_42_0D_0A_PANEL_ID:
 		return BYRON_PANEL_PA;
+	case SHUNTIAN_35_02_0A_PANEL_ID:
+		return SHUNTIAN_PANEL_PA;
 	default:
 		return PANEL_ID_INVALID;
 	}
@@ -254,6 +260,8 @@ static inline const char *mi_get_panel_id_name(u64 mi_panel_id)
 		return "P1_PANEL_PB";
 	case BYRON_PANEL_PA:
 		return "BYRON_PANEL_PA";
+	case SHUNTIAN_PANEL_PA:
+		return "SHUNTIAN_PANEL_PA";
 	default:
 		return "unknown";
 	}
@@ -284,6 +292,8 @@ static inline const char *mi_get_panel_info(struct dsi_panel *panel)
 		return P1_PANEL_PB_PANEL_INFO;
 	case BYRON_PANEL_PA:
 		return BYRON_PANEL_PA_PANEL_INFO;
+	case SHUNTIAN_PANEL_PA:
+		return SHUNTIAN_PANEL_PA_PANEL_INFO;
 	default:
 		return NULL;
 	}
@@ -312,6 +322,8 @@ static inline bool is_use_nvt_dsc_config(u64 mi_panel_id)
 {
 	switch(mi_panel_id) {
 	case P2_42_02_0A_PANEL_ID:
+		return true;
+	case SHUNTIAN_35_02_0A_PANEL_ID:
 		return true;
 	default:
 		return false;
