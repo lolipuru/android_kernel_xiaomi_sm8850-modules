@@ -33,6 +33,9 @@
 #include "mi_disp_lhbm.h"
 #include "mi_backlight_ktz8866.h"
 #endif
+#ifdef CONFIG_VIS_DISPLAY_V1
+#include "vis_display.h"
+#endif
 
 
 #if IS_ENABLED(CONFIG_ISL97900_LED)
@@ -530,6 +533,11 @@ int dsi_panel_power_on(struct dsi_panel *panel, bool is_cont_splash)
 		goto error_disable_vregs;
 	}
 #ifdef MI_DISPLAY_MODIFY
+#ifdef CONFIG_VIS_DISPLAY_V1
+	if ((mi_panel_id == P11U_PANEL_PA || mi_panel_id == ATHENS_PANEL_PA ||
+	     mi_panel_id == SONGYUAN_PANEL_PA) && is_mi_dev_support_nova())
+		vis_dsi_cmd_send(EN_DSI_CMD_POWER_ON, 0, NULL);
+#endif
 	if (panel->lp11_init)
 		goto exit;
 #endif
@@ -654,6 +662,11 @@ int dsi_panel_power_off(struct dsi_panel *panel)
 			DSI_INFO("set gpio 171 low\n");
 		}
 	}
+#endif
+#ifdef CONFIG_VIS_DISPLAY_V1
+	if ((mi_panel_id == P11U_PANEL_PA || mi_panel_id == ATHENS_PANEL_PA ||
+	     mi_panel_id == SONGYUAN_PANEL_PA) && is_mi_dev_support_nova())
+		vis_dsi_cmd_send(EN_DSI_CMD_POWER_OFF, 0, NULL);
 #endif
 
 	return rc;
