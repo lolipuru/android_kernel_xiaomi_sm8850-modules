@@ -1,5 +1,6 @@
 # Importing to touch module entry api from touch_modules_build.bzl to define module entried for touch drivers
 load(":touch_modules_build.bzl", "touch_module_entry")
+load(":repo_paths.bzl", "modules_label")
 
 # Importing the touch driver headers defined in BUILD.bazel
 touch_driver_modules = touch_module_entry([":touch_drivers_headers"])
