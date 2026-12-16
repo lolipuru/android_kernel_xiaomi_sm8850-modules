@@ -486,6 +486,7 @@ static void nvt_pen_hopping_frequency(uint8_t pen_id, uint8_t pen_hopping_freque
 	NVT_LOG("send pen hopping cmd: %x\n", cmd);
 }
 
+#ifdef TOUCH_STYLUS_SUPPORT
 static void nvt_pen_AG_update(uint8_t pen_id, uint8_t state)
 {
 	int cmd = 0;
@@ -537,6 +538,7 @@ static void nvt_pen_report_status_update(uint8_t pen_id, uint8_t state)
 	kobject_uevent_env(&device->kobj, KOBJ_CHANGE, mesg);
 	NVT_LOG("send pen report status cmd: %x\n", cmd);
 }
+#endif
 
 #ifndef TOUCH_THP_SUPPORT
 static int nvt_pen_device_register(struct nvt_ts_data* nvt_data)
@@ -3545,6 +3547,7 @@ static int32_t nvt_ts_check_chip_ver_trim_loop(void) {
 
 /* MIPP Start */
 
+#ifdef TOUCH_STYLUS_SUPPORT
 static int32_t nvt_set_pen_hopping_ack(void)
 {
 	uint8_t buf[8] = {0};
@@ -3608,6 +3611,7 @@ out:
 	NVT_LOG("--\n");
 	return ret;
 }
+#endif
 
 /* MIPP End */
 
@@ -4075,6 +4079,7 @@ static void nvt_expert_mode_update(int nvt_value)
 		ts->gamemode_config[nvt_value - 1][4];
 }
 
+#ifdef TOUCH_STYLUS_SUPPORT
 static void nvt_stylus_enable(int nvt_value)
 {
 	/* cover system server crash */
@@ -4189,6 +4194,7 @@ static void nvt_stylus_hopping(int nvt_value)
 	}
 	return;
 }
+#endif
 
 static void nvt_htc_enter_idle(int *value)
 {
